@@ -1,0 +1,17 @@
+# FieldCapture draft line-item catalog (15 codes). Units: SF square feet, LF linear feet, EA each, DAY.
+# Codes are our own; descriptions follow common restoration-estimate wording.
+WTR-EXTRACT-SF:   {description: "Water extraction from floor surface", unit: SF}
+DRY-RR-SF:        {description: "Remove and replace drywall (hang, tape, finish), per sq ft", unit: SF}
+DRY-PATCH-EA:     {description: "Drywall patch, small (up to 2 sq ft), each", unit: EA}
+PAINT-WALL-SF:    {description: "Stain-block seal and paint wall, per sq ft", unit: SF}
+PAINT-CEIL-SF:    {description: "Stain-block seal and paint ceiling, per sq ft", unit: SF}
+CEIL-RR-SF:       {description: "Remove and replace ceiling drywall, per sq ft", unit: SF}
+BASE-RR-LF:       {description: "Remove and replace baseboard, per linear ft", unit: LF}
+ANTIMICROB-SF:    {description: "Apply antimicrobial agent to affected area, per sq ft", unit: SF}
+MOLD-REMED-SF:    {description: "Mold remediation of suspected growth (containment, removal), per sq ft", unit: SF}
+SUBFLR-INSPECT-EA: {description: "Probe and inspect subfloor for moisture / rot, each location", unit: EA}
+SUBFLR-RR-SF:     {description: "Remove and replace subfloor sheathing, per sq ft", unit: SF}
+DEHU-DAY:         {description: "Dehumidifier (LGR), per day", unit: DAY}
+AIRMOVER-DAY:     {description: "Air mover, per day", unit: DAY}
+WH-INSPECT-EA:    {description: "Inspect water heater, connections and T&P valve for leaks, each", unit: EA}
+WH-RR-EA:         {description: "Replace tank water heater (like kind and quality), each", unit: EA}

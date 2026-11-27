@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Demo setup: the back office runs on a laptop on the same LAN over plain HTTP.
+     A real deployment uses HTTPS and removes this. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

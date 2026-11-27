@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fieldcapture.local/schema/job_record/1.0.0",
+  "title": "FieldCapture job record",
+  "description": "One walk-through: evidence, extracted fields with confidence, and draft line items. Every extracted value carries a confidence in [0,1]; every line item names the captures it came from.",
+  "type": "object",
+  "required": ["schema_version", "job_id", "status", "generated_at", "job", "session", "summary",
+               "equipment", "damage", "notes", "line_items", "review_flags", "captures", "processing"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "job_id": {"type": "string", "minLength": 4},
+    "status": {"enum": ["complete", "partial"], "description": "partial = manifest missing, captures still uploading, or extractions pending"},
+    "generated_at": {"type": "string"},
+    "job": {
+      "type": "object",
+      "properties": {
+        "started_at": {"type": ["string", "null"]},
+        "ended_at": {"type": ["string", "null"]},
+        "tech_id": {"type": ["string", "null"]},
+        "label": {"type": ["string", "null"]},
+        "app_version": {"type": ["string", "null"]},
+        "device": {"type": "object"}
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": ["events", "pause_count", "disconnect_count", "reconnect_count"],
+      "properties": {
+        "events": {"type": "array", "items": {"type": "object", "required": ["t", "type"],
+          "properties": {"t": {"type": "string"}, "type": {"type": "string"}, "detail": {}}}},
+        "pause_count": {"type": "integer", "minimum": 0},
+        "disconnect_count": {"type": "integer", "minimum": 0},
+        "reconnect_count": {"type": "integer", "minimum": 0},
+        "voice_source": {"type": ["string", "null"]}
+      }
+    },
+    "summary": {"type": "object"},
+    "equipment": {"type": "array", "items": {
+      "type": "object", "required": ["capture_id", "make", "model", "serial", "manufacture_date"],
+      "properties": {
+        "capture_id": {"type": "string"},
+        "appliance_type": {"$ref": "#/$defs/fv"}, "make": {"$ref": "#/$defs/fv"},
+        "model": {"$ref": "#/$defs/fv"}, "serial": {"$ref": "#/$defs/fv"},
+        "manufacture_date": {"$ref": "#/$defs/fv"}
+      }}},
+    "damage": {"type": "array", "items": {
+      "type": "object", "required": ["capture_id", "room", "surface", "damage_type", "size_sqft"],
+      "properties": {
+        "capture_id": {"type": "string"},
+        "room": {"$ref": "#/$defs/fv"}, "surface": {"$ref": "#/$defs/fv"},
+        "damage_type": {"$ref": "#/$defs/fv"}, "severity": {"$ref": "#/$defs/fv"},
+        "size_sqft": {"$ref": "#/$defs/fv"},
+        "size_method": {"type": ["string", "null"]}
+      }}},
+    "notes": {"type": "array", "items": {
+      "type": "object", "required": ["capture_id", "text"],
+      "properties": {"capture_id": {"type": "string"}, "text": {"$ref": "#/$defs/fv"}}}},
+    "line_items": {"type": "array", "items": {"$ref": "#/$defs/lineItem"}},
+    "review_flags": {"type": "array", "items": {
+      "type": "object", "required": ["severity", "message"],
+      "properties": {"capture_id": {"type": ["string", "null"]}, "severity": {"enum": ["info", "warn"]},
+                     "message": {"type": "string"}}}},
+    "missing_captures": {"type": "array", "items": {"type": "string"}},
+    "pending_extractions": {"type": "array", "items": {"type": "string"}},
+    "captures": {"type": "array", "items": {"$ref": "#/$defs/capture"}},
+    "processing": {"type": "object", "required": ["cost_usd", "latency"],
+      "properties": {"cost_usd": {"type": "number", "minimum": 0}, "latency": {"type": "object"}}}
+  },
+  "$defs": {
+    "fv": {
+      "type": "object", "required": ["value", "confidence"],
+      "properties": {"value": {}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}}
+    },
+    "fieldFull": {
+      "type": "object", "required": ["value", "confidence", "source"],
+      "properties": {
+        "value": {}, "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "raw_confidence": {"type": ["number", "null"]},
+        "source": {"enum": ["model", "voice", "ocr", "derived", "rule", "printed", "decoded_from_serial"]},
+        "evidence": {"type": ["string", "null"]},
+        "factors": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "lineItem": {
+      "type": "object",
+      "required": ["code", "description", "unit", "quantity", "confidence", "derived_from", "rationale", "needs_review"],
+      "properties": {
+        "code": {"enum": ["WTR-EXTRACT-SF", "DRY-RR-SF", "DRY-PATCH-EA", "PAINT-WALL-SF", "PAINT-CEIL-SF",
+                          "CEIL-RR-SF", "BASE-RR-LF", "ANTIMICROB-SF", "MOLD-REMED-SF", "SUBFLR-INSPECT-EA",
+                          "SUBFLR-RR-SF", "DEHU-DAY", "AIRMOVER-DAY", "WH-INSPECT-EA", "WH-RR-EA"]},
+        "description": {"type": "string"},
+        "unit": {"enum": ["SF", "LF", "EA", "DAY"]},
+        "quantity": {"type": "number", "exclusiveMinimum": 0},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "room": {"type": ["string", "null"]},
+        "derived_from": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "rationale": {"type": "string"},
+        "needs_review": {"type": "boolean"},
+        "review_reasons": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "capture": {
+      "type": "object",
+      "required": ["capture_id", "seq", "type", "status", "captured_at", "timing"],
+      "properties": {
+        "capture_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "type": {"type": "string"},
+        "status": {"enum": ["accepted", "rejected"]},
+        "attempt": {"type": "integer", "minimum": 1},
+        "retake_of": {"type": ["string", "null"]},
+        "captured_at": {"type": ["string", "null"]},
+        "room": {"type": ["string", "null"]},
+        "surface": {"type": ["string", "null"]},
+        "command": {"type": "object"},
+        "evidence": {"type": ["object", "null"]},
+        "quality": {"type": ["object", "null"]},
+        "extraction": {
+          "type": ["object", "null"],
+          "properties": {
+            "status": {"enum": ["pending", "running", "done", "error", "skipped_rejected"]},
+            "fields": {"type": "object", "additionalProperties": {"$ref": "#/$defs/fieldFull"}}
+          }
+        },
+        "timing": {"type": "object"}
+      }
+    }
+  }
+}

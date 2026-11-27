@@ -1,0 +1,37 @@
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Secrets
+.env
+!backend/.env.example
+
+# Runtime data (uploaded jobs). Real sample records are copied to samples/.
+backend/data/
+pulled/
+
+# Raw phone videos before H.265 transcoding (large)
+raw_videos/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
+
+# Archives (project zips made for moving the code around)
+*.zip

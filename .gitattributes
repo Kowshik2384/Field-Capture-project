@@ -1,0 +1,8 @@
+# Unix line endings everywhere (gradlew and *.sh must be LF to run on Linux / GitHub Actions)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jar binary
+*.keystore binary

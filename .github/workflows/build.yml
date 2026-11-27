@@ -1,0 +1,154 @@
+# Builds and tests everything on GitHub's machines, so no local Android toolchain is needed.
+# Every push: backend tests, Android unit tests, debug APK. The APK is attached to the
+# "latest-apk" pre-release (open the repo's Releases page on the phone and install it).
+# The result of every run, errors included, is written to build-result.txt on the "ci-logs"
+# branch, so it can be read with plain git:  git fetch origin ci-logs && git show origin/ci-logs:build-result.txt
+name: build
+
+on:
+  push:
+    branches-ignore: [ci-logs]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to publish the APK as a release asset and write the ci-logs branch
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Backend tests
+        working-directory: backend
+        run: |
+          set -o pipefail
+          python -m pytest -q 2>&1 | tee ../backend-output.txt
+      - name: Eval and tool scripts compile
+        run: |
+          set -o pipefail
+          python -m py_compile eval/*.py tools/*.py 2>&1 | tee -a backend-output.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-output
+          path: backend-output.txt
+
+  android:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: android-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      # One debug signing key for every build, so a new APK installs over the old one. A fresh key
+      # per run would force an uninstall first, which deletes captures not yet uploaded.
+      - name: Restore debug signing key
+        id: keystore
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: fieldcapture-debug-keystore-v1
+      - name: Create debug signing key (first run only)
+        if: steps.keystore.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+      - name: Save debug signing key
+        if: steps.keystore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: fieldcapture-debug-keystore-v1
+
+      - name: Android unit tests + debug APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug 2>&1 | tee ../gradle-output.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-output
+          path: gradle-output.txt
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: android/app/build/reports/
+      - name: Keep the APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FieldCapture-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish the APK to the latest-apk release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk FieldCapture.apk
+          gh release delete latest-apk --yes --cleanup-tag || true
+          gh release create latest-apk FieldCapture.apk --prerelease --target "$GITHUB_SHA" \
+            --title "FieldCapture - latest build" \
+            --notes "Debug build of ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}. Install on an Android 12+ phone."
+
+  report:
+    if: always() && github.event_name == 'push'
+    needs: [backend, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: out
+          pattern: "*-output"
+      - name: Write build-result.txt to the ci-logs branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKEND: ${{ needs.backend.result }}
+          ANDROID: ${{ needs.android.result }}
+        run: |
+          A=out/android-output/gradle-output.txt
+          B=out/backend-output/backend-output.txt
+          {
+            echo "commit:  $GITHUB_SHA"
+            echo "backend: $BACKEND"
+            echo "android: $ANDROID"
+            echo "apk:     https://github.com/$GITHUB_REPOSITORY/releases/tag/latest-apk"
+            echo
+            echo "== android: errors =="
+            if [ -f "$A" ]; then
+              grep -nE "^e: |FAILURE:|What went wrong|FAILED|Exception|error:" "$A" | head -150 || true
+            else
+              echo "(no android output)"
+            fi
+            echo
+            echo "== android: last 150 lines =="
+            if [ -f "$A" ]; then tail -150 "$A"; fi
+            echo
+            echo "== backend: last 60 lines =="
+            if [ -f "$B" ]; then tail -60 "$B"; else echo "(no backend output)"; fi
+          } > build-result.txt
+          mkdir ci && mv build-result.txt ci/ && cd ci
+          git init -q -b ci-logs
+          git add build-result.txt
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" \
+            commit -qm "build ${GITHUB_SHA::7}: backend $BACKEND, android $ANDROID"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs

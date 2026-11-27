@@ -1,0 +1,38 @@
+{
+  "rooms": {
+    "kitchen": ["kitchen", "kitchenette"],
+    "bathroom": ["bathroom", "bath", "restroom", "washroom", "powder room"],
+    "master bathroom": ["master bathroom", "master bath", "primary bath", "primary bathroom", "ensuite"],
+    "bedroom": ["bedroom", "bed room"],
+    "master bedroom": ["master bedroom", "primary bedroom"],
+    "living room": ["living room", "lounge", "family room", "den"],
+    "dining room": ["dining room", "dining"],
+    "hallway": ["hallway", "hall", "corridor"],
+    "laundry": ["laundry", "laundry room", "utility room", "utility"],
+    "basement": ["basement", "cellar"],
+    "attic": ["attic", "loft", "crawl space", "crawlspace"],
+    "garage": ["garage"],
+    "closet": ["closet", "cupboard", "pantry"],
+    "office": ["office", "study"],
+    "exterior": ["exterior", "outside", "porch", "deck"]
+  },
+  "surfaces": {
+    "north wall": ["north wall"],
+    "south wall": ["south wall"],
+    "east wall": ["east wall"],
+    "west wall": ["west wall"],
+    "wall": ["wall", "walls"],
+    "ceiling": ["ceiling", "roof"],
+    "floor": ["floor", "flooring", "ground"],
+    "subfloor": ["subfloor", "sub floor", "sub-floor"],
+    "cabinet": ["cabinet", "cabinets", "vanity", "under the sink", "sink base"],
+    "baseboard": ["baseboard", "base board", "skirting"],
+    "window": ["window", "window sill", "sill"],
+    "door": ["door", "door frame", "doorframe"]
+  },
+  "surface_category": {
+    "north wall": "wall", "south wall": "wall", "east wall": "wall", "west wall": "wall", "wall": "wall",
+    "ceiling": "ceiling", "floor": "floor", "subfloor": "subfloor", "cabinet": "cabinet",
+    "baseboard": "baseboard", "window": "wall", "door": "wall"
+  }
+}

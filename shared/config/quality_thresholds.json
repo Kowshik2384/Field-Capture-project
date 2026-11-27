@@ -1,0 +1,15 @@
+{
+  "version": "provisional-0",
+  "provisional": true,
+  "note": "Starting guesses only. Replaced by eval/tune_thresholds.py output once the tuning split is labeled. Both the Android QualityGate and backend/app/quality.py read this file.",
+  "downscale_long_side": 480,
+  "dark_mean_luma_min": 45.0,
+  "blur_tile_p90_min": 60.0,
+  "featureless_contrast_min": 6.0,
+  "glare_bright_frac_max": 0.08,
+  "nameplate_min_text_chars": 12,
+  "nameplate_min_text_area_frac": 0.04,
+  "nameplate_edge_margin_frac": 0.02,
+  "max_retakes": 2,
+  "provenance": {}
+}
